@@ -1,0 +1,29 @@
+# Gradle / Android
+.gradle/
+local.properties
+*.iml
+.idea/
+app/build/
+build/
+*.apk
+*.aab
+*.jks
+*.keystore
+keystore.jks
+
+# Rootfs build (hasil build, jangan commit)
+.rootfs-build/
+out/
+rootfs-arm64.tar.xz
+rootfs-arm64.tar.xz.sha256
+
+# proot build
+proot/build/
+proot/out/
+proot/*.tar.gz
+*.o
+
+# macOS / editor
+.DS_Store
+*.swp
+*~

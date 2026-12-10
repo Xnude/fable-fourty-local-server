@@ -1,0 +1,7 @@
+-- database.sql (opsional)
+-- Dump database server lu. File ini di-import otomatis ke database `fable`
+-- saat setup pertama di HP (oleh rootfs/scripts/omp-db-init.sh).
+-- Kalau tidak ada database.sql, lewati: database kosong tetap dibuat.
+-- Cara buat dump dari server lama: mysqldump -u root -p <nama-db> > database.sql
+-- HAPUS file ini / kosongkan kalau belum ada dump — jangan biarkan file contoh
+-- yang isinya bukan dump beneran.

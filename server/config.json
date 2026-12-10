@@ -1,0 +1,1 @@
+{"game":{"language":"English","map":"San Andreas","mode_text":"Fable Fourty Local"},"logging":{"log_chat":true,"log_queries":false},"network":{"announce":false,"bind":"127.0.0.1","hostname":"FABLE FOURTY [LOCAL]","max_players":50,"port":7777,"query":true},"pawn":{"main_scripts":[{"name":"fable","path":"gamemodes/fable.amx"}]},"rcon":{"enable":true,"password":"change-me"}}
