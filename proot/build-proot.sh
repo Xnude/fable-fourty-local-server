@@ -63,13 +63,39 @@ curl -fsSL "https://www.samba.org/ftp/talloc/talloc-${TALLOC_VERSION}.tar.gz" -o
 tar -xzf talloc.tar.gz
 TALLOC_SRC="$PWD/talloc-$TALLOC_VERSION"
 # waf cross-compile: jawab pertanyaan "apakah fungsi X ada" tanpa menjalankan
-# binary target di host. File ini jawaban generik untuk Linux/Bionic.
+# binary target di host. Daftar ini diambil dari nix-on-droid
+# (pkgs/cross-compiling/talloc-static.nix — proot + talloc untuk Android,
+# sudah terbukti jalan) + OpenWrt libtalloc, disesuaikan ke aarch64/bionic:
+# getconf LFS_CFLAGS dijawab NO (bionic tidak pakai getconf), LFS aktif
+# lewat -D_FILE_OFFSET_BITS=64 (off_t bionic memang 64-bit).
 cat > cross-answers.txt <<'EOF'
 Checking for program gcc : not found
 Checking for program cc : not found
 Checking for compiler : ok
 Checking for header sys/types.h : yes
 Checking for header stdint.h : yes
+Checking simple C program : OK
+building library support : OK
+Checking for large file support : OK
+Checking for -D_FILE_OFFSET_BITS=64 : OK
+Checking for WORDS_BIGENDIAN : OK
+Checking for C99 vsnprintf : OK
+Checking for HAVE_SECURE_MKSTEMP : OK
+rpath library support : OK
+-Wl,--version-script support : FAIL
+Checking correct behavior of strtoll : OK
+Checking correct behavior of strptime : OK
+Checking for HAVE_IFACE_GETIFADDRS : OK
+Checking for HAVE_IFACE_IFCONF : OK
+Checking for HAVE_IFACE_IFREQ : OK
+Checking getconf LFS_CFLAGS : NO
+Checking for large file support without additional flags : OK
+Checking for -D_LARGE_FILES : OK
+Checking for working strptime : OK
+Checking for HAVE_SHARED_MMAP : OK
+Checking for HAVE_MREMAP : OK
+Checking for HAVE_INCOHERENT_MMAP : OK
+Checking getconf large file support flags work : OK
 EOF
 cd "$TALLOC_SRC"
 # PENTING: jangan panggil buildtools/bin/waf langsung — waf menolak
