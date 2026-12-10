@@ -31,16 +31,20 @@ rm -rf "$WORK" "$OUT"
 mkdir -p "$WORK" "$OUT"
 cd "$WORK"
 
-# --- NDK: pakai yang sudah ada di runner, kalau tidak ada download ---
-if [ -n "${ANDROID_NDK_HOME:-}" ] && [ -d "$ANDROID_NDK_HOME" ]; then
-  NDK="$ANDROID_NDK_HOME"
-elif [ -n "${ANDROID_HOME:-}" ] && [ -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
+# --- NDK: pakai r29 yang dipin. Urutan: $ANDROID_HOME/ndk/<versi> dulu,
+# baru ANDROID_NDK_HOME (hanya kalau versinya sama dengan yang dipin),
+# terakhir download zip r29 dari Google.
+# (Versi zip NDK = r<mayor>, misal 29.0.14206865 -> android-ndk-r29-linux.zip.)
+NDK_MAJOR="${NDK_VERSION%%.*}"
+if [ -n "${ANDROID_HOME:-}" ] && [ -d "$ANDROID_HOME/ndk/$NDK_VERSION" ]; then
   NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+elif [ -n "${ANDROID_NDK_HOME:-}" ] && [ -d "$ANDROID_NDK_HOME" ] && grep -qs "Pkg.Revision = $NDK_VERSION" "$ANDROID_NDK_HOME/source.properties" 2>/dev/null; then
+  NDK="$ANDROID_NDK_HOME"
 else
-  echo "== download NDK r29 (~780 MB) =="
-  curl -fsSL "https://dl.google.com/android/repository/android-ndk-${NDK_VERSION}-linux.zip" -o ndk.zip
+  echo "== download NDK r$NDK_MAJOR (~780 MB) =="
+  curl -fsSL "https://dl.google.com/android/repository/android-ndk-r${NDK_MAJOR}-linux.zip" -o ndk.zip
   unzip -q ndk.zip
-  NDK="$PWD/android-ndk-$NDK_VERSION"
+  NDK="$PWD/android-ndk-r${NDK_MAJOR}"
 fi
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 echo "NDK: $NDK"
@@ -68,9 +72,12 @@ Checking for header sys/types.h : yes
 Checking for header stdint.h : yes
 EOF
 cd "$TALLOC_SRC"
-# Coba waf cross-compile; kalau waf gagal, stop dengan pesan jelas (jangan
-# diam-diam lanjut tanpa talloc — proot tidak akan link).
-./buildtools/bin/waf configure \
+# PENTING: jangan panggil buildtools/bin/waf langsung — waf menolak
+# ("PYTHONHASHSEED=1 missing! Don't use waf directly"). Pakai ./configure,
+# wrapper resmi talloc yang menyiapkan env lalu memanggil waf.
+# Coba configure cross-compile; kalau waf gagal, stop dengan pesan jelas
+# (jangan diam-diam lanjut tanpa talloc — proot tidak akan link).
+./configure \
   --prefix="$PWD/../talloc-install" \
   --cross-compile \
   --cross-answers="$PWD/../cross-answers.txt" \
@@ -79,8 +86,8 @@ cd "$TALLOC_SRC"
     echo "Kenop: TALLOC_VERSION, atau build talloc manual lalu set TALLOC_CFLAGS/TALLOC_LIBS."
     exit 1
   }
-./buildtools/bin/waf build
-./buildtools/bin/waf install
+make
+make install
 cd ..
 TALLOC_INSTALL="$PWD/talloc-install"
 ls "$TALLOC_INSTALL/lib/"*.a
