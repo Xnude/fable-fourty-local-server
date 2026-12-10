@@ -166,6 +166,11 @@ cat > "$TALLOC_SRC/config.h" <<EOF
 #define HAVE_GETAUXVAL 1
 #define HAVE_CONSTRUCTOR_ATTRIBUTE 1
 #define HAVE_VA_COPY 1
+#define HAVE_DLFCN_H 1
+#define HAVE_DLOPEN 1
+#define HAVE_DLSYM 1
+#define HAVE_DLCLOSE 1
+#define HAVE_DLERROR 1
 
 #endif /* TALLOC_CONFIG_H */
 EOF
@@ -173,11 +178,16 @@ EOF
 # -D__STDC_WANT_LIB_EXT1__=1 WAJIB: replace.h #error kalau tidak 1.
 # -D_FILE_OFFSET_BITS=64: off_t bionic memang 64-bit (konsisten dengan
 # syarat large file support yang dulu diminta waf).
+# -D_GNU_SOURCE WAJIB: replace.h pakai dlsym(RTLD_DEFAULT, ...) dan
+# RTLD_DEFAULT di <dlfcn.h> bionic cuma ada kalau _GNU_SOURCE. Tanpa
+# ini compile gagal "use of undeclared identifier 'RTLD_DEFAULT'"
+# (run 48666933920).
 # -I: talloc.c include "replace.h" (di lib/replace) dan "config.h"
 # (file di atas, di root source talloc).
 "$CC" -O2 -fPIC \
   -D__STDC_WANT_LIB_EXT1__=1 \
   -D_FILE_OFFSET_BITS=64 \
+  -D_GNU_SOURCE \
   -I"$TALLOC_SRC" -I"$TALLOC_SRC/lib/replace" \
   -c "$TALLOC_SRC/talloc.c" -o "$TALLOC_INSTALL/lib/talloc.o"
 "$AR" rcs "$TALLOC_INSTALL/lib/libtalloc.a" "$TALLOC_INSTALL/lib/talloc.o"
