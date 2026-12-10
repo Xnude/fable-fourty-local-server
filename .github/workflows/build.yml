@@ -137,13 +137,24 @@ jobs:
           grep ROOTFS_URL "$GITHUB_ENV"
 
       - name: Prepare keystore (optional, signed release)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        # CATATAN: `secrets` TIDAK bisa dipakai di `if:` (GitHub menolak
+        # workflow dengan "Unrecognized named-value: 'secrets'"), jadi
+        # ceknya dilakukan di dalam shell lewat env.
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > keystore.jks
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No keystore secret set, using debug signing."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore.jks
           echo "KEYSTORE_PATH=$PWD/keystore.jks" >> "$GITHUB_ENV"
-          echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
       - name: Build release APK
         run: ./gradlew assembleRelease -ProotfsUrl="$ROOTFS_URL" --stacktrace
