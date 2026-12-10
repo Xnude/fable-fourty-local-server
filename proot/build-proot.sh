@@ -213,10 +213,20 @@ URL: http://talloc.samba.org/
 EOF
 
 echo "== verifikasi talloc =="
-"$TOOLCHAIN/llvm-nm" "$TALLOC_INSTALL/lib/libtalloc.a" | grep -q " T talloc_new" || {
-  echo "ERROR: libtalloc.a tidak berisi simbol talloc_new"
-  exit 1
-}
+# talloc_new adalah MACRO di talloc.h (mengembang ke talloc_named_const),
+# bukan simbol — jadi jangan pernah cek talloc_new di sini. Cek tiga
+# fungsi _PUBLIC_ yang beneran ada di talloc.c (2.4.2): talloc_named_const,
+# _talloc_free, talloc_init. Kalau gagal, print 50 simbol pertama supaya
+# kelihatan apakah library-nya kosong atau cuma beda nama.
+NM="$TOOLCHAIN/llvm-nm"
+for sym in talloc_named_const _talloc_free talloc_init; do
+  if ! "$NM" -g --defined-only "$TALLOC_INSTALL/lib/libtalloc.a" | grep -qw "$sym"; then
+    echo "ERROR: libtalloc.a tidak berisi simbol $sym"
+    "$NM" -g --defined-only "$TALLOC_INSTALL/lib/libtalloc.a" | head -50
+    exit 1
+  fi
+done
+echo "talloc OK"
 PKG_CONFIG_PATH="$TALLOC_INSTALL/lib/pkgconfig" pkg-config --modversion talloc
 PKG_CONFIG_PATH="$TALLOC_INSTALL/lib/pkgconfig" pkg-config --libs talloc
 
