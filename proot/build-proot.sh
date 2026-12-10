@@ -257,6 +257,15 @@ cd "proot-$PROOT_VERSION/src"
 #  - Loader 32-bit (loader-m32) OTOMATIS tidak dibangun di aarch64:
 #    src/arch.h hanya mendefinisikan HAS_LOADER_32BIT untuk x86_64,
 #    jadi target loader-m32 dan loader-m32-wrapped.o di-skip make.
+#  - LOADER_LDFLAGS dioper lengkap lewat argumen command line (menimpa
+#    seluruh nilai di GNUmakefile, bukan nambahin — lihat aturan `+=`
+#    di atas). GNUmakefile pakai -Ttext=0x2000000000 yang cuma mindahin
+#    segmen kode ke alamat tinggi; segmen header/rodata tetap di base
+#    default lld 0x200000. Akibatnya llvm-strip nyoba alokasi buffer
+#    ~137 GB buat rentang 0x200000..0x2000000000 dan gagal (run
+#    48670120222). --image-base=0x2000000000 mindahin SEMUA segmen ke
+#    alamat tinggi, jadi strip jalan normal — dan loader tidak bentrok
+#    dengan memori program guest (qemu/omp-server) saat runtime.
 #  - V=1: tampilkan perintah compile lengkap di log CI (membantu
 #    diagnosis kalau build gagal).
 export PKG_CONFIG_PATH="$TALLOC_INSTALL/lib/pkgconfig"
@@ -266,11 +275,25 @@ export LDFLAGS="-static"
 make -f GNUmakefile V=1 \
   CC="$CC" AR="$AR" RANLIB="$RANLIB" STRIP="$STRIP" \
   WITHOUT_PYTHON=1 \
+  LOADER_LDFLAGS="-static -nostdlib -Wl,--build-id=none,--image-base=0x2000000000,-z,noexecstack" \
   proot loader.elf || {
     echo "ERROR: build proot gagal. Lihat log make di atas."
-    echo "Kenop: WITHOUT_PYTHON=1, PKG_CONFIG_PATH, -static di LDFLAGS."
+    echo "Kenop: WITHOUT_PYTHON=1, PKG_CONFIG_PATH, -static di LDFLAGS, --image-base di LOADER_LDFLAGS."
     exit 1
   }
+
+# Verifikasi segmen loader: semua LOAD harus di sekitar 0x2000000000.
+# Dicek di loader/loader (bukan loader.elf — file itu .INTERMEDIATE di
+# GNUmakefile dan dihapus make setelah build; isinya sama persis, cuma
+# copy dari loader/loader). Kalau ada LOAD di 0x200000, loader bisa
+# bentrok dengan memori guest saat runtime di HP.
+echo "== verifikasi segmen loader =="
+LOADER_SEGMENTS="$("$TOOLCHAIN/llvm-readelf" -l loader/loader | grep LOAD)"
+echo "$LOADER_SEGMENTS"
+if echo "$LOADER_SEGMENTS" | grep -q "0x0000000000200000"; then
+  echo "ERROR: loader masih punya segmen LOAD di alamat rendah 0x200000"
+  exit 1
+fi
 
 echo "== verifikasi =="
 test -f proot
